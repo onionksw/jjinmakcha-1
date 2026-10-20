@@ -104,16 +104,19 @@ async function isBusRunnableAt(busNo: string, date: Date): Promise<boolean | nul
 // ─── 지하철: 역별 실제 첫차/막차 시각 ──────────────────────────────────────
 const subwayScheduleCache = new Map<string, { firstMin: number | null; lastMin: number | null; ts: number }>();
 
-async function fetchSubwayEdgeTimes(stationName: string, lineName: string): Promise<{ firstMin: number | null; lastMin: number | null } | null> {
-  const key = `${lineName}:${stationName}`;
+async function fetchSubwayEdgeTimes(stationName: string, lineName: string, dir?: 'U' | 'D'): Promise<{ firstMin: number | null; lastMin: number | null } | null> {
+  const key = `${lineName}:${stationName}:${dir ?? 'ALL'}`;
   const cached = subwayScheduleCache.get(key);
   if (cached && Date.now() - cached.ts < CACHE_TTL) return cached;
 
   try {
     const clean = stationName.replace(/역$/, '').replace(/\(.*\)/, '').trim();
-    const res = await fetch(`${API_BASE}/api/subway-timetable?station=${encodeURIComponent(clean)}&lineName=${encodeURIComponent(lineName)}`);
+    const dirParam = dir ? `&dir=${dir}` : '';
+    const res = await fetch(`${API_BASE}/api/subway-timetable?station=${encodeURIComponent(clean)}&lineName=${encodeURIComponent(lineName)}${dirParam}`);
     const data = await res.json();
-    // 방향(상/하행)을 구분하지 않고, 둘 중 하나라도 다니면 운행으로 간주 (허용적 폴백)
+    // dir을 지정했으면 그 방향만 오므로 그대로 쓰고, 방향을 모를 때만(dir 없음) 양방향 중
+    // 하나라도 다니면 운행으로 간주하는 허용적 폴백을 씀 — 실제 타는 방향의 막차보다
+    // 늦은 반대 방향 막차를 섞어 쓰면 "막차 지났는데 운행 중"으로 오판하는 버그가 있었음
     const firsts = [data.firstTrain?.U, data.firstTrain?.D].filter(Boolean).map(hhmmToServiceMin).filter((v: number | null): v is number => v !== null);
     const lasts = [data.lastTrain?.U, data.lastTrain?.D].filter(Boolean).map(hhmmToServiceMin).filter((v: number | null): v is number => v !== null);
     const result = {
@@ -133,7 +136,12 @@ async function isSubwayRunnableAt(sp: any, date: Date): Promise<boolean | null> 
   const stationName: string = sp.startName || '';
   if (!lineName || !stationName) return null;
 
-  const sched = await fetchSubwayEdgeTimes(stationName, lineName);
+  // ODsay wayCode: 1=상행→U, 2=하행→D (services/realtimeService.ts와 동일 매핑).
+  // 모르면(undefined) 방향 지정 없이 조회해서 기존의 양방향 허용적 폴백으로 감.
+  const wayCode: number | null | undefined = sp.wayCode;
+  const dir = wayCode === 1 ? 'U' : wayCode === 2 ? 'D' : undefined;
+
+  const sched = await fetchSubwayEdgeTimes(stationName, lineName, dir);
   if (!sched || sched.firstMin === null || sched.lastMin === null) return null;
   const target = dateToServiceMin(date);
   return target >= sched.firstMin && target <= sched.lastMin;
