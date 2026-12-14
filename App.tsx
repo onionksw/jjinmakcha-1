@@ -182,6 +182,21 @@ const App: React.FC = () => {
     try { localStorage.setItem('onboardingSeen', '1'); } catch {}
     setShowOnboarding(false);
   };
+
+  // 앱으로 보기 유도 배너 — jjinmakcha.com을 모바일 브라우저로 직접 열었을 때만(네이티브 앱
+  // 안에서는 의미 없음). 닫으면 7일간 다시 안 뜨게 해서 재방문마다 거슬리지 않게 함
+  const [showAppBanner, setShowAppBanner] = useState(() => {
+    if (Capacitor.isNativePlatform()) return false;
+    if (!/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)) return false;
+    try {
+      const dismissedAt = Number(localStorage.getItem('appBannerDismissedAt') || 0);
+      return Date.now() - dismissedAt > 7 * 24 * 60 * 60 * 1000;
+    } catch { return true; }
+  });
+  const dismissAppBanner = () => {
+    try { localStorage.setItem('appBannerDismissedAt', String(Date.now())); } catch {}
+    setShowAppBanner(false);
+  };
   const ONBOARDING_SLIDES = [
     {
       emojis: ['😅'],
@@ -3516,6 +3531,30 @@ const App: React.FC = () => {
       className="max-w-md mx-auto h-screen bg-white text-gray-800 font-sans overflow-hidden shadow-2xl relative flex flex-col"
       style={{ paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'env(safe-area-inset-bottom)' }}
     >
+       {/* 앱으로 보기 유도 배너 */}
+       {showAppBanner && !showSplash && (
+         <div className="shrink-0 z-[97] bg-gray-900 text-white px-4 py-3 flex items-center gap-3">
+           <img src="/icons/icon-512.png" alt="찐막차" className="w-9 h-9 rounded-xl shrink-0" />
+           <div className="flex-1 min-w-0">
+             <p className="text-sm font-black truncate">앱으로 더 편하게 보기</p>
+             <p className="text-[11px] text-gray-300 truncate">막차 알림, 빠른 실행까지 한번에</p>
+           </div>
+           <a
+             href="/download"
+             className="shrink-0 bg-brandBlue text-white text-xs font-black px-3.5 py-2 rounded-full active:scale-95 transition-transform"
+           >
+             열기
+           </a>
+           <button
+             onClick={dismissAppBanner}
+             aria-label="닫기"
+             className="shrink-0 p-1 text-gray-400 hover:text-white"
+           >
+             <X size={18} />
+           </button>
+         </div>
+       )}
+
        {/* 첫 사용자 온보딩 */}
        {showOnboarding && !showSplash && (
          <div className="absolute inset-0 z-[96] bg-black/50 backdrop-blur-sm flex items-end justify-center animate-in fade-in duration-200">
