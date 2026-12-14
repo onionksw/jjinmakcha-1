@@ -2579,9 +2579,7 @@ const App: React.FC = () => {
                 />
             </div>
 
-            {/* 카카오 채널 알림 배너 */}
-            {/* 웹 전용 — 스토어에 출시된 앱에서는 "출시 알림" 문구가 맞지 않아 숨김 */}
-            {!Capacitor.isNativePlatform() && (
+            {/* 카카오 채널 알림 배너 — 앱 출시 후에도 유효한 문구라 웹/앱 둘 다 노출 */}
             <a
                 href="http://pf.kakao.com/_EiWxnX"
                 target="_blank"
@@ -2589,10 +2587,9 @@ const App: React.FC = () => {
                 className="flex items-center gap-2.5 bg-[#FEE500] rounded-2xl px-4 py-1.5 active:scale-[0.98] transition-transform no-underline"
             >
                 <span className="text-base shrink-0">💬</span>
-                <p className="flex-1 font-black text-[#3C1E1E] text-sm">공식 출시 알림 받기 🔔</p>
+                <p className="flex-1 font-black text-[#3C1E1E] text-sm">채널 추가하고 소식 받기 🔔</p>
                 <ChevronRight size={15} className="text-[#3C1E1E]/40 shrink-0" />
             </a>
-            )}
 
             {/* 오늘의 찐막차 배너 — 히든 처리 */}
             <div className="hidden">
