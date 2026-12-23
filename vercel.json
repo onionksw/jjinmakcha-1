@@ -3,6 +3,7 @@
   "outputDirectory": "dist",
   "framework": "vite",
   "cleanUrls": true,
+  "regions": ["icn1"],
   "rewrites": [
     { "source": "/((?!api/|landing$|landing/|privacy$|privacy/|terms$|terms/|guide$|guide/|download$|download/|ads\\.txt$|robots\\.txt$|sitemap\\.xml$|llms\\.txt$).*)", "destination": "/index.html" }
   ]
