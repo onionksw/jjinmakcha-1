@@ -1147,11 +1147,20 @@ const App: React.FC = () => {
               const permission = await Notification.requestPermission();
               if (permission === 'granted') {
                   setNotificationsEnabled(true);
-                  new Notification('찐막차 알림 🚌', {
+                  // 안드로이드 크롬 등 서비스워커가 떠 있는 페이지에서는 new Notification()을
+                  // 막고 ServiceWorkerRegistration.showNotification()을 강제함(Sentry에서
+                  // "Illegal constructor" 에러로 확인됨) — 등록된 SW가 있으면 그쪽으로,
+                  // 없으면(SW 미지원/미등록) 예전 방식으로 폴백. 환영 메시지일 뿐이라 실패해도 조용히 무시
+                  const notifOptions = {
                       body: '막차 알림이 켜졌어요! 막차 놓치지 않게 알려드릴게요.',
                       icon: '/favicon.ico',
                       tag: 'jjinmakcha-welcome',
-                  });
+                  };
+                  try {
+                      const reg = await navigator.serviceWorker?.getRegistration();
+                      if (reg) await reg.showNotification('찐막차 알림 🚌', notifOptions);
+                      else new Notification('찐막차 알림 🚌', notifOptions);
+                  } catch { /* 환영 알림 실패는 핵심 기능이 아니므로 무시 */ }
               } else {
                   alert('알림 권한을 허용해야 알림을 받을 수 있어요.');
               }
