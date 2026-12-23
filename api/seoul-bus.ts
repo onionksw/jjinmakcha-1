@@ -62,26 +62,32 @@ async function tryScheduleGyeonggi(routeNo: string): Promise<RouteSchedule | nul
   }
 }
 
-// 인천 — 노선번호로 직접 첫차/막차 조회(routeId 없이 바로 됨)
+// 인천 — 인천시 전용 API(6280000/busRouteService)가 2026-09-28부터 서버 장애로
+// 계속 HTTP_ERROR를 반환해서(인천시 쪽 문제로 확인됨), TAGO 전국 API(cityCode=23)로
+// 교체함. 이쪽은 노선 조회 결과에 시종점 운행시각(첫차/막차)이 바로 포함돼 있어
+// 별도 상세조회 없이 한 번의 호출로 끝남
 async function tryScheduleIncheon(routeNo: string): Promise<RouteSchedule | null> {
   try {
     const r = await fetch(
-      `https://apis.data.go.kr/6280000/busRouteService/getBusRouteNo?routeNo=${encodeURIComponent(routeNo)}&numOfRows=10&pageNo=1&serviceKey=${DATA_GO_KR_KEY}`
+      `https://apis.data.go.kr/1613000/BusRouteInfoInqireService/getRouteNoList?serviceKey=${DATA_GO_KR_KEY}&cityCode=23&routeNo=${encodeURIComponent(routeNo)}&_type=json&numOfRows=10`
     );
-    const text = await r.text();
-    if (text.trimStart().startsWith('<')) return null; // XML 에러 응답
-    const data = JSON.parse(text);
-    const rawList = data?.ServiceResult?.msgBody?.itemList;
-    const list = Array.isArray(rawList) ? rawList : (rawList ? [rawList] : []);
-    const match = list.find((r: any) => r.ROUTENO === routeNo) || list[0];
+    const data = await r.json();
+    const rawItems = data?.response?.body?.items?.item;
+    const list = Array.isArray(rawItems) ? rawItems : (rawItems ? [rawItems] : []);
+    const match = list.find((i: any) => String(i.routeno) === routeNo) || list[0];
     if (!match) return null;
-    const toHHMM = (t: string) => (t && t.length === 4) ? `${t.slice(0, 2)}:${t.slice(2, 4)}` : '';
+    // 응답값이 "0510"처럼 문자열로 올 때도, 510처럼 앞 0이 빠진 숫자로 올 때도 있어 4자리로 맞춤
+    const toHHMM = (t: string | number | undefined) =>
+      (t === undefined || t === null || t === '') ? '' : (() => {
+        const s = String(t).padStart(4, '0');
+        return `${s.slice(0, 2)}:${s.slice(2, 4)}`;
+      })();
     return {
       found: true,
-      busRouteId: String(match.ROUTEID ?? ''),
-      firstBusTm: toHHMM(match.FBUS_DEPHMS || ''),
-      lastBusTm: toHHMM(match.LBUS_DEPHMS || ''),
-      routeType: String(match.ROUTETPCD ?? ''),
+      busRouteId: String(match.routeid ?? ''),
+      firstBusTm: toHHMM(match.startvehicletime),
+      lastBusTm: toHHMM(match.endvehicletime),
+      routeType: String(match.routetp ?? ''),
     };
   } catch {
     return null;
