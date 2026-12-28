@@ -3,6 +3,7 @@ import { Capacitor } from '@capacitor/core';
 import TmapRouteView from './TmapRouteView';
 import { EMBED_MAP_URL } from './EmbedMap';
 import { HybridRoute } from '../types';
+import { capacitorGeo } from '../services/capacitorGeo';
 
 interface Props {
   route: HybridRoute;
@@ -55,12 +56,12 @@ const IosMapFrame: React.FC<Props> = ({ route, height = '40vh' }) => {
         readyRef.current = true;
         sendRoute();
       } else if (type === 'embed-geo-get') {
-        navigator.geolocation.getCurrentPosition(onOk(id), onError(id), { enableHighAccuracy: true, timeout: 10000 });
+        capacitorGeo.getCurrentPosition(onOk(id), onError(id), { enableHighAccuracy: true, timeout: 10000 });
       } else if (type === 'embed-geo-watch') {
-        watches.set(id, navigator.geolocation.watchPosition(onOk(id), onError(id), { enableHighAccuracy: true, timeout: 10000, maximumAge: 5000 }));
+        watches.set(id, capacitorGeo.watchPosition(onOk(id), onError(id), { enableHighAccuracy: true, timeout: 10000, maximumAge: 5000 }));
       } else if (type === 'embed-geo-clear') {
         const watchId = watches.get(id);
-        if (watchId !== undefined) navigator.geolocation.clearWatch(watchId);
+        if (watchId !== undefined) capacitorGeo.clearWatch(watchId);
         watches.delete(id);
       } else if (type === 'embed-heading-watch') {
         // iOS 13+는 DeviceOrientationEvent도 위치 권한처럼 사용자 제스처 안에서 허가를 받아야 함
@@ -79,7 +80,7 @@ const IosMapFrame: React.FC<Props> = ({ route, height = '40vh' }) => {
     window.addEventListener('message', onMessage);
     return () => {
       window.removeEventListener('message', onMessage);
-      watches.forEach(watchId => navigator.geolocation.clearWatch(watchId));
+      watches.forEach(watchId => capacitorGeo.clearWatch(watchId));
       watches.clear();
       headingHandlers.forEach(handler => window.removeEventListener(orientationEvent, handler));
       headingHandlers.clear();

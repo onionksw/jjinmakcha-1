@@ -22,6 +22,7 @@ import RealTimeArrival from './components/RealTimeArrival';
 import RouteMap from './components/RouteMap';
 import PlaceSearchInput from './components/PlaceSearchInput';
 import { API_BASE } from './services/apiBase';
+import { capacitorGeo } from './services/capacitorGeo';
 
 // 이벤트 트래킹 (fire-and-forget) — 자체 구글시트 로그 + GA4 둘 다로 전송
 const track = (event: 'visit' | 'search' | 'signup' | 'taxi', params?: Record<string, unknown>) => {
@@ -698,22 +699,18 @@ const App: React.FC = () => {
   }, [activeTab]);
 
   const handleUseCurrentLocation = () => {
-      if (!navigator.geolocation) {
-          alert('이 브라우저는 위치 기능을 지원하지 않아요.');
-          return;
-      }
       setStartLoc('📍 위치 확인 중...');
-      navigator.geolocation.getCurrentPosition(
+      capacitorGeo.getCurrentPosition(
           async (pos) => {
               const { latitude: lat, longitude: lon } = pos.coords;
               const label = await reverseGeocode(lat, lon);
               setCachedCoordinates(label, { lat, lon });
               setStartLoc(label);
           },
-          (err) => {
+          (err: any) => {
               setStartLoc('');
-              if (err.code === 1) {
-                  alert('위치 권한을 허용해주세요.\n설정 > 브라우저 > 위치 접근 허용');
+              if (err?.code === 1) {
+                  alert('위치 권한을 허용해주세요.\n설정 > 찐막차 > 위치 접근 허용');
               } else {
                   alert('위치를 가져올 수 없어요. 다시 시도해주세요.');
               }

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useCallback, useState } from 'react';
 import { HybridRoute } from '../types';
+import { capacitorGeo } from '../services/capacitorGeo';
 
 const getSubwayColor = (lineName: string): string => {
   const n = lineName || '';
@@ -177,7 +178,7 @@ interface Props {
 }
 
 const TmapRouteView: React.FC<Props> = ({ route, height = '40vh', geo, heading }) => {
-  const getGeo = (): GeoAdapter => geo ?? navigator.geolocation;
+  const getGeo = (): GeoAdapter => geo ?? capacitorGeo;
   // 매번 새로 만들면 clearHeading이 자기가 등록 안 한 다른 인스턴스의 handlers를 봐서
   // 못 지움 — ref로 하나만 만들어 재사용
   const defaultHeading = useRef<HeadingAdapter | null>(null);
