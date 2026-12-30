@@ -28,10 +28,11 @@ on:
 
 jobs:
   build:
-    # 2026-12-30: macos-latest(arm64)가 "용량 부족으로 러너를 못 받음" 상태로 반복
-    # 취소됨(GitHub 자체 annotation으로 확인) — 상대적으로 수요가 적은 Intel 러너로
-    # 임시 변경. iOS 빌드엔 호스트 아키텍처가 영향 없음
-    runs-on: macos-15-intel
+    # 2026-12-30: macos-latest(arm64) 러너 용량 부족으로 빌드가 반복 취소돼서
+    # macos-15-intel로 바꿔봤는데, 그 이미지는 Xcode가 구버전이라 iOS 18.5 SDK로
+    # 빌드됨 — 애플이 업로드 조건으로 iOS 26 SDK 이상을 요구해서 그냥 거부됨
+    # (Validation failed: SDK version issue). Intel 러너는 못 씀 — arm64로 복귀.
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
 
