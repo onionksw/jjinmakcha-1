@@ -28,7 +28,10 @@ on:
 
 jobs:
   build:
-    runs-on: macos-latest
+    # 2026-12-30: macos-latest(arm64)가 "용량 부족으로 러너를 못 받음" 상태로 반복
+    # 취소됨(GitHub 자체 annotation으로 확인) — 상대적으로 수요가 적은 Intel 러너로
+    # 임시 변경. iOS 빌드엔 호스트 아키텍처가 영향 없음
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
 

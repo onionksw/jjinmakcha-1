@@ -17,7 +17,8 @@ on:
 
 jobs:
   build:
-    runs-on: macos-latest
+    # ios-release.yml과 동일한 이유로 Intel 러너로 임시 변경 (macos-latest arm64 용량 부족)
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
 
