@@ -21,6 +21,8 @@ if (sentryDsn) {
       const message = String(hint.originalException instanceof Error ? hint.originalException.message : event.message ?? '');
       if (/ResizeObserver loop/.test(message)) return null;
       if (hint.originalException instanceof DOMException && hint.originalException.name === 'AbortError') return null;
+      // 값 없이 reject()만 호출된 경우 — 스택/메시지가 없어 원인 추적이 불가능한 잡음
+      if (/Non-Error promise rejection captured/.test(message)) return null;
       return event;
     },
   }, SentryReact.init);
@@ -35,6 +37,16 @@ const isAdmin = window.location.pathname === '/admin';
 const isEmbedMap = window.location.pathname === '/embed-map';
 
 const Screen = isEmbedMap ? <EmbedMap /> : isAdmin ? <Admin /> : <App />;
+
+// /embed-map은 iOS 앱이 iframe으로 불러오는 페이지라 이 컨텍스트에서 서비스워커
+// 등록이 실패함(Sentry에서 sw.js 로드 실패/register() reject로 확인) — 메인 화면에서만 등록
+if ('serviceWorker' in navigator && !isEmbedMap && !isAdmin) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {
+      // 오프라인 캐싱은 부가 기능이라 등록 실패해도 무시
+    });
+  });
+}
 
 const root = ReactDOM.createRoot(rootElement);
 root.render(

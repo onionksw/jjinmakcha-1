@@ -58,6 +58,11 @@ export default defineConfig(({ mode }) => {
             react(),
             ...(isCapacitorBuild ? [] : [VitePWA({
                 registerType: 'autoUpdate',
+                // 자동 삽입(기본값)을 끄고 index.tsx에서 수동 등록함 — /embed-map(iOS 앱이
+                // iframe으로 불러오는 페이지)에서는 등록하면 안 되는데, 자동 삽입은 같은
+                // index.html을 쓰는 모든 경로(/embed-map 포함)에 무조건 들어가서
+                // Sentry에 sw.js 로드 실패/register() reject 에러가 쌓였음
+                injectRegister: false,
                 includeAssets: ['icons/icon.svg'],
                 manifest: {
                     name: '찐막차',

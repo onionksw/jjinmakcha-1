@@ -62,9 +62,15 @@ const nativeAuthOptions = Capacitor.isNativePlatform()
   ? { redirectTo: NATIVE_AUTH_REDIRECT, skipBrowserRedirect: true }
   : undefined;
 
-async function openIfNative(url: string | null | undefined): Promise<void> {
-  if (Capacitor.isNativePlatform() && url) {
+// 드물게 url이 이상한 값(빈 스킴 등)이면 네이티브 Browser 플러그인이
+// "Unable to display URL"을 던짐(Sentry에서 확인) — 그냥 로그인 실패로 처리
+async function openIfNative(url: string | null | undefined): Promise<boolean> {
+  if (!Capacitor.isNativePlatform() || !url) return true;
+  try {
     await Browser.open({ url });
+    return true;
+  } catch {
+    return false;
   }
 }
 
@@ -91,13 +97,13 @@ async function signInWithSocialProvider(provider: string): Promise<{ error: stri
       sessionStorage.removeItem(PENDING_LINK_KEY);
       return { error: error.message };
     }
-    await openIfNative(data?.url);
+    if (!(await openIfNative(data?.url))) return { error: '로그인 페이지를 열 수 없습니다.' };
     return { error: null };
   }
 
   const { data, error } = await supabase.auth.signInWithOAuth({ provider: provider as any, options: nativeAuthOptions });
   if (error) return { error: error.message };
-  await openIfNative(data?.url);
+  if (!(await openIfNative(data?.url))) return { error: '로그인 페이지를 열 수 없습니다.' };
   return { error: null };
 }
 
